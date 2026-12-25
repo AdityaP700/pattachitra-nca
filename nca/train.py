@@ -240,7 +240,10 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         model = model.to(memory_format=torch.channels_last)
         target = target.to(memory_format=torch.channels_last)
 
-    run_model = torch.compile(model) if args.compile else model
+    if args.compile:
+        # Compile single step (1 static graph) instead of unrolling 64..96 random-length rollouts
+        model.step = torch.compile(model.step)
+    run_model = model
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
     scheduler = torch.optim.lr_scheduler.MultiStepLR(
