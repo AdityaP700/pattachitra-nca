@@ -1,0 +1,37 @@
+# Secrets & credentials
+.env
+.env.*
+*.key
+*.pem
+*token*
+*secret*
+credentials.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Raw data & heavy artifacts (>20 MB stay out of git)
+data/raw/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.zip
+*.tar.gz
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
