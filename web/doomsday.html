@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doomsday Mode — Adaptive Villain NCA</title>
+  <link rel="stylesheet" href="doomsday.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="pulse-dot"></span>
+      <div>
+        <h1>DOOMSDAY MODE</h1>
+        <p class="subtitle">Kill the Neural Cellular Automaton — every round it adapts until it becomes unkillable</p>
+      </div>
+    </div>
+    <nav class="nav-links">
+      <a href="index.html" class="nav-pill">Pattachitra Demo</a>
+      <span class="pill" id="fps-badge">-- fps</span>
+    </nav>
+  </header>
+
+  <div id="preview-banner" class="preview-banner hidden">
+    Previewing with Pattachitra NCA weights — add <code>data/doomsday.png</code> and run <code>notebooks/train_doomsday_colab.ipynb</code> to unlock all 5 Doomsday stages.
+  </div>
+
+  <main class="arena-layout">
+    <section class="stage-col">
+      <!-- HUD -->
+      <div class="hud">
+        <div class="hud-item">
+          <span class="hud-label">STAGE</span>
+          <span class="hud-value" id="hud-stage">1 / 5</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">PHASE</span>
+          <span class="hud-value phase-attack" id="hud-phase">READY</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">TIMER</span>
+          <span class="hud-value" id="hud-timer">10.0s</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">RECOVERY</span>
+          <span class="hud-value" id="hud-recovery">100%</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">LIVES</span>
+          <span class="hud-value lives" id="hud-lives">&#9829;&#9829;&#9829;</span>
+        </div>
+      </div>
+
+      <!-- Canvas Arena -->
+      <div class="canvas-wrap">
+        <canvas id="doomsday-canvas" width="512" height="512"></canvas>
+        <div id="overlay-banner" class="overlay-banner hidden">
+          <div id="overlay-title" class="overlay-title">IT ADAPTED</div>
+          <div id="overlay-sub" class="overlay-sub">Loading Stage 2...</div>
+        </div>
+      </div>
+
+      <!-- Weapon Bar -->
+      <div class="weapons-bar">
+        <button class="weapon-btn active" data-weapon="brush">
+          <span class="w-name">1. Brush</span>
+          <span class="w-cd" id="cd-brush">Ready</span>
+        </button>
+        <button class="weapon-btn" data-weapon="slash">
+          <span class="w-name">2. Slash</span>
+          <span class="w-cd" id="cd-slash">2s CD</span>
+        </button>
+        <button class="weapon-btn" data-weapon="bomb">
+          <span class="w-name">3. Bomb</span>
+          <span class="w-cd" id="cd-bomb">5s CD</span>
+        </button>
+        <button class="weapon-btn" data-weapon="scramble">
+          <span class="w-name">4. Scramble</span>
+          <span class="w-cd" id="cd-scramble">5s CD</span>
+        </button>
+      </div>
+
+      <!-- Action Bar -->
+      <div class="actions-bar">
+        <button id="btn-start" class="btn primary">Start Round</button>
+        <button id="btn-reset" class="btn">Reset Game</button>
+        <button id="btn-record" class="btn">Record WebM</button>
+        <button id="btn-share" class="btn">Share Round</button>
+        <button id="btn-export-attacks" class="btn" title="Download your attack masks for villain/adapt.py">Export Attacks JSON</button>
+      </div>
+    </section>
+
+    <aside class="info-col">
+      <div class="card">
+        <h2>Current Villain</h2>
+        <div id="stage-desc" class="meta-text">Loading stage...</div>
+        <div class="recovery-bar-wrap">
+          <div class="recovery-bar-fill" id="recovery-bar" style="width: 100%"></div>
+          <div class="recovery-threshold" title="50% survival threshold"></div>
+        </div>
+        <div class="threshold-note">Kill threshold: drop recovery below <strong>50%</strong> after 300 heal steps.</div>
+      </div>
+
+      <div class="card">
+        <h2>How to Play</h2>
+        <ol class="rules-list">
+          <li>Click <strong>Start Round</strong> — you get <strong>10 seconds</strong> to destroy the NCA using Brush, Slash (drag line), Bomb, or Scramble.</li>
+          <li>When time expires, the villain gets <strong>300 steps</strong> to heal.</li>
+          <li>If recovery stays <strong>&lt; 50%</strong>, you kill it — it shows <em>IT ADAPTED</em> and loads the next tougher stage.</li>
+          <li>If recovery reaches <strong>&ge; 50%</strong>, it survives and you lose a life (3 lives total).</li>
+          <li>If Stage 5 survives <strong>3 attacks in a row</strong>, it becomes <strong>UNKILLABLE</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>Stage Evaluation Table</h2>
+        <div id="eval-table-wrap" class="eval-table-wrap">
+          <p class="muted">Run <code>villain/eval.py</code> to publish the 50-trial recovery table here.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <span>Art by AdityaP700 &middot; NCA built on <a href="https://distill.pub/2020/growing-ca/" target="_blank" rel="noopener">Growing Neural Cellular Automata (Distill, 2020)</a></span>
+    <span><a href="https://github.com/AdityaP700/pattachitra-nca" target="_blank" rel="noopener">GitHub Repo</a> &middot; <a href="index.html">Pattachitra Demo</a></span>
+  </footer>
+
+  <script src="doomsday.js"></script>
+</body>
+</html>
