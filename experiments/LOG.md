@@ -21,3 +21,18 @@ All training runs, benchmarks, ablations, and failures are recorded here with ex
 
 **Finding (dead-seed fix):** Placing the single seed unconditionally at `(H//2, W//2)` caused immediate cell death on hollow/curved targets (like the gecko emoji where center alpha = 0.004): step-0 gradients pushed alpha below `0.1`, zeroing the alive mask permanently. Adding `find_seed_pos(target)` (center if foreground, else nearest foreground pixel with `alpha > 0.5`) and persisting `seed_pos` in checkpoints/JSON eliminated dead-seed collapse completely.
 
+---
+
+### M4 — Optimization & Architecture Ablations (250 steps on `jagannath` 40×40, RTX 4050 Laptop)
+
+| Variant | Config | Steps/s | Δ Speed | Final Train Loss | Loss@200 | Stability (1000/200) | Decision |
+|---|---|---:|---:|---:|---:|---:|---|
+| **Baseline** | C=16, H=128, B=8, fp32 | **5.07** | — | 0.013646 | 0.006470 | 7.1608 | **Keep (local default)** |
+| `bf16` | + `autocast(bfloat16)` | 4.53 | -10.7% | 0.013083 | **0.005977** | 10.1650 | Skip locally (Python autocast overhead on tiny 40×40 grids) |
+| `channels_last` | + NHWC memory format | 2.69 | -46.9% | 0.013672 | 0.009208 | 10.7478 | Skip (layout conversion overhead on small grids) |
+| `batch16` | B=16 | 1.11 | -78.1% | **0.011341** | 0.006441 | 3.8111 | Use on Colab L4/A100 (>16 GB VRAM), skip on 6 GB laptop GPU |
+| `c12_h96` | C=12, H=96 | 0.64 | -87.4% | 0.014444 | 0.016570 | 10.4138 | Skip (worse loss & laptop thermal throttle under sustained load) |
+| `isotropic` | Identity + grad-mag + Laplacian | 1.05 | -79.3% | 0.017474 | 0.014583 | **1.7628** | Skip for directional motifs (higher loss; lowest drift) |
+| `torch.compile` | Inductor backend | N/A | N/A | — | — | — | Failed on Windows (`RuntimeError: Cannot find a working triton installation`); supported on Linux Colab |
+
+
