@@ -1,0 +1,34 @@
+[
+  {
+    "name": "jagannath",
+    "label": "Jagannath",
+    "file": "models/jagannath.json",
+    "grid_size": 40,
+    "channel_n": 16,
+    "hidden_n": 128,
+    "source": {
+      "object_id": "786762",
+      "title": "Krishna as the Lord of the World (Shri Shri Jagannatha)",
+      "date": "ca. 1890",
+      "culture": "India, Kolkata, West Bengal",
+      "object_url": "https://www.metmuseum.org/art/collection/search/786762",
+      "license": "CC0 1.0 Public Domain (The Met Open Access)"
+    }
+  },
+  {
+    "name": "ganesha",
+    "label": "Ganesha",
+    "file": "models/ganesha.json",
+    "grid_size": 40,
+    "channel_n": 16,
+    "hidden_n": 128,
+    "source": {
+      "object_id": "38516",
+      "title": "Seated Ganesha",
+      "date": "17th century",
+      "culture": "India, Odisha",
+      "object_url": "https://www.metmuseum.org/art/collection/search/38516",
+      "license": "CC0 1.0 Public Domain (The Met Open Access)"
+    }
+  }
+]
