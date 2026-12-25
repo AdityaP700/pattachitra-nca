@@ -1,0 +1,49 @@
+[
+  {
+    "object_id": 786762,
+    "name": "jagannath",
+    "crop": [0.47, 0.21, 0.77, 0.64],
+    "bg_mode": "border",
+    "pad_fraction": 0.14
+  },
+  {
+    "object_id": 38516,
+    "name": "ganesha",
+    "bg_mode": "rembg",
+    "pad_fraction": 0.14
+  },
+  {
+    "object_id": 898963,
+    "name": "shiva_nandin",
+    "crop": [0.06, 0.05, 0.94, 0.95],
+    "bg_mode": "rembg",
+    "pad_fraction": 0.14
+  },
+  {
+    "object_id": 857030,
+    "name": "narasimha",
+    "crop": [0.06, 0.05, 0.94, 0.95],
+    "bg_mode": "rembg",
+    "pad_fraction": 0.14
+  },
+  {
+    "object_id": 856622,
+    "name": "hari_hara",
+    "crop": [0.06, 0.05, 0.94, 0.95],
+    "bg_mode": "rembg",
+    "pad_fraction": 0.14
+  },
+  {
+    "object_id": 849486,
+    "name": "krishna_radha",
+    "crop": [0.06, 0.05, 0.94, 0.95],
+    "bg_mode": "rembg",
+    "pad_fraction": 0.14
+  },
+  {
+    "object_id": 949008,
+    "name": "odisha_lion",
+    "bg_mode": "rembg",
+    "pad_fraction": 0.14
+  }
+]
