@@ -35,4 +35,16 @@ All training runs, benchmarks, ablations, and failures are recorded here with ex
 | `isotropic` | Identity + grad-mag + Laplacian | 1.05 | -79.3% | 0.017474 | 0.014583 | **1.7628** | Skip for directional motifs (higher loss; lowest drift) |
 | `torch.compile` | Inductor backend | N/A | N/A | — | — | — | Failed on Windows (`RuntimeError: Cannot find a working triton installation`); supported on Linux Colab |
 
+---
+
+### M3 / M5 — Trained Motifs (Local RTX 4050 40×40 Baseline, Pre-Colab Handoff)
+
+| Motif | Met Object | Grid | Steps | Time (s) | Steps/s | Loss@200 | Loss@1000 | Stability (1000/200) | Recovery % (30% cut) | GPU |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `jagannath` | [#786762](https://www.metmuseum.org/art/collection/search/786762) | 40×40 | 2,500 | 510.3 | 4.90 | **0.000154** | **0.000146** | **0.9476** | **98.40%** | RTX 4050 Laptop |
+| `ganesha` | [#38516](https://www.metmuseum.org/art/collection/search/38516) | 40×40 | 2,500 | 1004.3 | 2.49 | **0.000832** | **0.000616** | **0.7403** | **69.86%** | RTX 4050 Laptop |
+
+*(Paused local training during `shiva_nandin` due to sustained laptop GPU thermal throttling down to ~2.0 steps/s; handing off full 8,000-step 56×56 training of all 7 motifs to Google Colab L4/A100 via `notebooks/train_colab.ipynb`.)*
+
+
 
