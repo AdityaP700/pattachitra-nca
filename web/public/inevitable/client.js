@@ -1,11 +1,12 @@
 /**
- * The Inevitable — Live Multiplayer NCA Boss Browser Client (M6)
- * Lightweight vanilla JS (<10 KB): binary WebSocket frames, energy bar,
- * "Bas itna hi?" / "Phir se?" taunts, Hall of Kills, and PNG Share Card + X post.
+ * The Inevitable — Minecraft-Style Blocky Pixel RPG Client (M6)
+ * Live binary WebSocket NCA frames + segmented energy blocks + pixel hit sparks +
+ * floating -1/CRIT pops + screen shake + 8-bit chiptune SFX + Share Card + Hall of Kills.
  */
 (() => {
   const canvas = document.getElementById("boss-canvas");
   const ctx = canvas.getContext("2d");
+  const arenaBox = document.getElementById("arena-box");
   const off = document.createElement("canvas");
   off.width = 64;
   off.height = 64;
@@ -13,6 +14,7 @@
 
   const connDot = document.getElementById("conn-dot");
   const nightBanner = document.getElementById("night-banner");
+  const bossNameEl = document.getElementById("boss-name");
   const playerChip = document.getElementById("player-chip");
   const hpVal = document.getElementById("hp-val");
   const hpBar = document.getElementById("hp-bar");
@@ -20,7 +22,7 @@
   const hitsVal = document.getElementById("hits-val");
   const myHitsVal = document.getElementById("my-hits-val");
   const energyText = document.getElementById("energy-text");
-  const energyBar = document.getElementById("energy-bar");
+  const energySlotsEl = document.getElementById("energy-slots");
   const tauntPop = document.getElementById("taunt-pop");
   const deathOverlay = document.getElementById("death-overlay");
   const deathSub = document.getElementById("death-sub");
@@ -30,14 +32,17 @@
   const btnXShare = document.getElementById("btn-x-share");
   const btnSound = document.getElementById("btn-sound");
   const sfx = window.BossSFX;
-  let wasDead = false;
 
-  if (btnSound && sfx) {
-    btnSound.addEventListener("click", () => {
-      const m = sfx.toggleMute();
-      btnSound.textContent = m ? "Sound: OFF" : "Sound: ON";
-    });
-  }
+  const BOSS_NAMES = {
+    1: "OBSIDIAN TITAN",
+    2: "ABYSSAL GOLEM",
+    3: "CRIMSON FIEND",
+    4: "MOSS COLOSSUS",
+    5: "TRI-EYE SPECTER",
+    6: "BRONZE MINOTAUR",
+    7: "IRON BEAST",
+    8: "VOID WARLORD",
+  };
 
   const params = new URLSearchParams(location.search);
   const defaultWs =
@@ -54,19 +59,77 @@
   let night = 0;
   let learnedPlayers = 0;
   let myHits = 0;
-  let energyMax = 10;
-  let energyRefill = 2;
-  let energy = 10;
+  let energyMax = 6;
+  let energyRefill = 1.5;
+  let energy = 6;
+  let wasEnergyFull = true;
   let lastEnergyT = performance.now();
   let dippedBelow80 = false;
+  let wasDead = false;
   let tauntTimer = null;
-  let hitRipples = [];
+  let lastRGBA = null;
+
+  // Pixel FX: blocky particles & floating damage numbers
+  let sparks = [];
+  let floaters = [];
+
+  if (btnSound && sfx) {
+    btnSound.addEventListener("click", () => {
+      const m = sfx.toggleMute();
+      btnSound.textContent = m ? "SFX: OFF" : "SFX: ON";
+      btnSound.classList.toggle("muted", m);
+    });
+  }
+
+  function buildEnergySlots(count) {
+    const n = Math.max(1, Math.round(count));
+    energySlotsEl.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+    energySlotsEl.innerHTML = "";
+    for (let i = 0; i < n; i++) {
+      const slot = document.createElement("div");
+      slot.className = "energy-slot";
+      slot.innerHTML = `<div class="energy-slot-fill"></div>`;
+      energySlotsEl.appendChild(slot);
+    }
+  }
+  buildEnergySlots(energyMax);
 
   function showTaunt(text) {
     tauntPop.textContent = text;
     tauntPop.classList.remove("hidden");
     clearTimeout(tauntTimer);
     tauntTimer = setTimeout(() => tauntPop.classList.add("hidden"), 1500);
+  }
+
+  function triggerShake() {
+    arenaBox.classList.remove("shake");
+    void arenaBox.offsetWidth;
+    arenaBox.classList.add("shake");
+  }
+
+  function spawnHitFX(cx, cy, isCrit) {
+    const colors = isCrit ? ["#f5b935", "#ffffff", "#ff5e7e"] : ["#ff5e7e", "#f5b935", "#3de0f0"];
+    const count = isCrit ? 12 : 7;
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 1.8 + Math.random() * (isCrit ? 5.2 : 3.4);
+      sparks.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.2,
+        size: isCrit ? 8 : 6,
+        col: colors[i % colors.length],
+        life: 1.0,
+      });
+    }
+    floaters.push({
+      x: cx + (Math.random() - 0.5) * 18,
+      y: cy - 10,
+      text: isCrit ? "CRIT!" : "-1",
+      col: isCrit ? "#f5b935" : "#ffffff",
+      life: 1.0,
+    });
   }
 
   function updateXLink() {
@@ -86,49 +149,72 @@
       if (!r.ok) return;
       const items = await r.json();
       if (!items.length) {
-        hallList.textContent = "No bosses slain yet. Be the first crowd to wipe out every cell.";
+        hallList.textContent = "No bosses slain yet. Gather a squad!";
         return;
       }
       hallList.innerHTML = items
         .slice(0, 10)
         .map(
           (k) =>
-            `<div class="hall-item"><strong>Boss #${k.boss_id}</strong> (Night ${k.night}) &mdash; ` +
-            `${k.total_hits.toLocaleString()} hits by ${k.players_ever} players. Final blow: Player #${k.final_hit_player_number}</div>`
+            `<div class="hall-item"><strong>BOSS #${k.boss_id}</strong> (Night ${k.night}) &mdash; ` +
+            `${k.total_hits.toLocaleString()} hits by ${k.players_ever} raiders. Final blow: Player #${k.final_hit_player_number}</div>`
         )
         .join("");
     } catch {}
   }
 
-  function renderFrame(rgbaBytes) {
-    const imgData = offCtx.createImageData(gridSize, gridSize);
-    const dst = imgData.data;
-    const bgR = 19, bgG = 14, bgB = 24;
-    for (let i = 0; i < gridSize * gridSize; i++) {
-      const o = i * 4;
-      const a = rgbaBytes[o + 3] / 255;
-      dst[o] = Math.min(255, rgbaBytes[o] + (1 - a) * bgR) | 0;
-      dst[o + 1] = Math.min(255, rgbaBytes[o + 1] + (1 - a) * bgG) | 0;
-      dst[o + 2] = Math.min(255, rgbaBytes[o + 2] + (1 - a) * bgB) | 0;
-      dst[o + 3] = 255;
+  function drawScene() {
+    if (lastRGBA) {
+      const imgData = offCtx.createImageData(gridSize, gridSize);
+      const dst = imgData.data;
+      const bgR = 17, bgG = 14, bgB = 23;
+      for (let i = 0; i < gridSize * gridSize; i++) {
+        const o = i * 4;
+        const a = lastRGBA[o + 3] / 255;
+        dst[o] = Math.min(255, lastRGBA[o] + (1 - a) * bgR) | 0;
+        dst[o + 1] = Math.min(255, lastRGBA[o + 1] + (1 - a) * bgG) | 0;
+        dst[o + 2] = Math.min(255, lastRGBA[o + 2] + (1 - a) * bgB) | 0;
+        dst[o + 3] = 255;
+      }
+      offCtx.putImageData(imgData, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(off, 0, 0, canvas.width, canvas.height);
     }
-    offCtx.putImageData(imgData, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(off, 0, 0, canvas.width, canvas.height);
 
-    // Subtle local hit ripples
-    const now = performance.now();
-    hitRipples = hitRipples.filter((r) => now - r.t < 260);
-    for (const r of hitRipples) {
-      const p = (now - r.t) / 260;
-      ctx.save();
-      ctx.strokeStyle = `rgba(239, 68, 68, ${1 - p})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(r.cx, r.cy, 8 + p * 26, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+    // Draw square pixel sparks
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.25;
+      p.life -= 0.055;
+      if (p.life <= 0) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = p.col;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillRect(p.x | 0, p.y | 0, p.size, p.size);
     }
+
+    // Draw floating pixel damage numbers
+    ctx.font = 'bold 16px "Press Start 2P", monospace';
+    ctx.textAlign = "center";
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      f.y -= 1.6;
+      f.life -= 0.035;
+      if (f.life <= 0) {
+        floaters.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, f.life);
+      ctx.fillStyle = "#09080c";
+      ctx.fillText(f.text, (f.x | 0) + 2, (f.y | 0) + 2);
+      ctx.fillStyle = f.col;
+      ctx.fillText(f.text, f.x | 0, f.y | 0);
+    }
+    ctx.globalAlpha = 1.0;
   }
 
   function connect(wsUrl) {
@@ -146,23 +232,24 @@
 
     ws.onopen = () => {
       connDot.classList.add("online");
-      connStatus.textContent = "Live connected";
+      connStatus.textContent = "LIVE RAID CONNECTED";
       loadHallOfKills(wsUrl);
     };
 
     ws.onclose = () => {
       connDot.classList.remove("online");
-      connStatus.textContent = "Disconnected — click Connect or wait to retry";
+      connStatus.textContent = "Disconnected — click LINK to retry";
     };
 
     ws.onmessage = (ev) => {
       if (typeof ev.data === "string") {
         const msg = JSON.parse(ev.data);
         if (msg.type === "welcome") {
-          playerChip.textContent = `Player #${msg.player_number}`;
-          energyMax = msg.status.energy_max || 10;
-          energyRefill = msg.status.energy_refill_per_sec || 2;
+          playerChip.textContent = `PLAYER #${msg.player_number}`;
+          energyMax = msg.status.energy_max || 6;
+          energyRefill = msg.status.energy_refill_per_sec || 1.5;
           energy = energyMax;
+          buildEnergySlots(energyMax);
           gridSize = msg.status.grid_size || 64;
           off.width = gridSize;
           off.height = gridSize;
@@ -173,7 +260,6 @@
         return;
       }
 
-      // Binary frame: 32B header (<4sIIIIIII) + 64*64*4 RGBA
       const dv = new DataView(ev.data);
       const hpBp = dv.getUint32(4, true);
       const players = dv.getUint32(8, true);
@@ -186,15 +272,16 @@
 
       const prevHp = hpPct;
       hpPct = hpBp / 100.0;
-      hpVal.textContent = `${hpPct.toFixed(1)}%`;
+      bossNameEl.textContent = `BOSS #${bossId} · ${BOSS_NAMES[bossId] || "ANCIENT TITAN"}`;
+      hpVal.textContent = `${hpPct.toFixed(1)}% HP`;
       hpBar.style.width = `${Math.max(0, Math.min(100, hpPct))}%`;
       onlineVal.textContent = players.toLocaleString();
       hitsVal.textContent = totalHits.toLocaleString();
 
       nightBanner.textContent =
         night > 0
-          ? `Night ${night}: learned from ${learnedPlayers.toLocaleString()} of you`
-          : `Boss #${bossId} · Night 0 · Strike together`;
+          ? `NIGHT ${night} · LEARNED FROM ${learnedPlayers.toLocaleString()} RAIDERS`
+          : `BOSS #${bossId} · NIGHT 0 · CLICK TO RAID TOGETHER`;
 
       if (hpPct < 80) dippedBelow80 = true;
       if (dippedBelow80 && hpPct >= 90 && !isDead) {
@@ -210,14 +297,14 @@
         if (!wasDead && sfx) sfx.death();
         wasDead = true;
         deathOverlay.classList.remove("hidden");
-        deathSub.textContent = `Boss #${bossId} was wiped out after ${totalHits.toLocaleString()} hits. A new boss spawns at 00:00 IST.`;
+        deathSub.textContent = `Boss #${bossId} fell after ${totalHits.toLocaleString()} hits. Next boss spawns at 00:00 IST.`;
         loadHallOfKills(wsUrl);
       } else {
         wasDead = false;
         deathOverlay.classList.add("hidden");
       }
 
-      renderFrame(new Uint8Array(ev.data, 32));
+      lastRGBA = new Uint8Array(ev.data, 32);
       updateXLink();
     };
   }
@@ -234,11 +321,16 @@
     const gx = Math.max(0, Math.min(gridSize - 1, nx * gridSize));
     const gy = Math.max(0, Math.min(gridSize - 1, ny * gridSize));
     ws.send(JSON.stringify({ x: Number(gx.toFixed(2)), y: Number(gy.toFixed(2)) }));
+
     energy = Math.max(0, energy - 1);
+    wasEnergyFull = false;
     myHits++;
     myHitsVal.textContent = myHits.toLocaleString();
-    hitRipples.push({ cx: nx * canvas.width, cy: ny * canvas.height, t: performance.now() });
-    if (sfx) sfx.hit();
+
+    const isCrit = myHits % 5 === 0;
+    spawnHitFX(nx * canvas.width, ny * canvas.height, isCrit);
+    triggerShake();
+    if (sfx) sfx.hit(isCrit);
     if (myHits % 12 === 0) {
       showTaunt("Bas itna hi?");
       if (sfx) sfx.tauntHit();
@@ -253,39 +345,38 @@
     loadHallOfKills(serverInput.value.trim());
   });
 
-  // Share Card PNG generator (1200x630)
+  // Pixel RPG Share Card (1200x630)
   document.getElementById("btn-share-card").addEventListener("click", () => {
     const c = document.createElement("canvas");
     c.width = 1200;
     c.height = 630;
     const g = c.getContext("2d");
-    g.fillStyle = "#110d16";
+    g.fillStyle = "#16141a";
     g.fillRect(0, 0, 1200, 630);
-    g.strokeStyle = "#f59e0b";
-    g.lineWidth = 4;
+    g.strokeStyle = "#f5b935";
+    g.lineWidth = 8;
     g.strokeRect(20, 20, 1160, 590);
 
-    // Draw current boss sprite on right
     g.imageSmoothingEnabled = false;
     g.drawImage(canvas, 680, 75, 460, 460);
 
-    g.fillStyle = "#f59e0b";
-    g.font = "bold 28px system-ui, sans-serif";
-    g.fillText("THE INEVITABLE · LIVE NCA BOSS", 64, 118);
+    g.fillStyle = "#f5b935";
+    g.font = "bold 26px monospace";
+    g.fillText("THE INEVITABLE · PIXEL BOSS RAID", 64, 118);
 
-    g.fillStyle = "#f3edf7";
-    g.font = "900 54px system-ui, sans-serif";
-    g.fillText(`I hit The Inevitable`, 64, 225);
-    g.fillStyle = "#ef4444";
+    g.fillStyle = "#f3f0ea";
+    g.font = "900 52px monospace";
+    g.fillText("I hit The Inevitable", 64, 225);
+    g.fillStyle = "#e03c3c";
     g.fillText(`${myHits.toLocaleString()} times.`, 64, 295);
 
-    g.fillStyle = "#f3edf7";
-    g.font = "bold 36px system-ui, sans-serif";
-    g.fillText(`It's at ${hpPct.toFixed(1)}% HP. Day ${night + 1}.`, 64, 385);
+    g.fillStyle = "#3de0f0";
+    g.font = "bold 36px monospace";
+    g.fillText(`HP: ${hpPct.toFixed(1)}% · Day ${night + 1}`, 64, 385);
 
-    g.fillStyle = "#a699b0";
-    g.font = "24px system-ui, sans-serif";
-    g.fillText(`Boss #${bossId} · Night ${night}: learned from ${learnedPlayers.toLocaleString()} players`, 64, 465);
+    g.fillStyle = "#b0a9bf";
+    g.font = "22px monospace";
+    g.fillText(`Boss #${bossId} · Night ${night}: learned from ${learnedPlayers.toLocaleString()} raiders`, 64, 465);
     g.fillText("adityap700.github.io/pattachitra-nca/inevitable/", 64, 545);
 
     const a = document.createElement("a");
@@ -295,17 +386,29 @@
     if (sfx) sfx.share();
   });
 
-  // Smooth client-side energy bar refill
-  function energyTick(now) {
+  // Main animation loop: smooth segmented energy blocks + 60fps FX rendering
+  function tick(now) {
     const dt = (now - lastEnergyT) / 1000;
     lastEnergyT = now;
     energy = Math.min(energyMax, energy + dt * energyRefill);
+
+    if (!wasEnergyFull && energy >= energyMax - 0.01) {
+      wasEnergyFull = true;
+      if (sfx && myHits > 0) sfx.energyFull();
+    }
+
     energyText.textContent = `${Math.floor(energy)} / ${energyMax}`;
-    energyBar.style.width = `${(energy / energyMax) * 100}%`;
-    requestAnimationFrame(energyTick);
+    const fills = energySlotsEl.querySelectorAll(".energy-slot-fill");
+    fills.forEach((el, idx) => {
+      const fill = Math.max(0, Math.min(1, energy - idx));
+      el.style.width = `${(fill * 100).toFixed(0)}%`;
+    });
+
+    drawScene();
+    requestAnimationFrame(tick);
   }
 
   updateXLink();
-  requestAnimationFrame(energyTick);
+  requestAnimationFrame(tick);
   if (!defaultWs.includes("YOUR-SERVER-HOST")) connect(defaultWs);
 })();

@@ -3,81 +3,96 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>The Inevitable — Live Multiplayer NCA Boss</title>
+  <title>THE INEVITABLE — Pixel Boss Raid</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="live-dot" id="conn-dot"></span>
+      <span class="live-gem" id="conn-dot"></span>
       <div>
-        <h1>THE INEVITABLE</h1>
-        <p class="sub" id="night-banner">Night 0 &middot; Connecting to live boss...</p>
+        <h1 class="pixel-title">THE INEVITABLE</h1>
+        <p class="sub" id="night-banner">NIGHT 0 &middot; CONNECTING TO RAID SERVER...</p>
       </div>
     </div>
     <div class="top-right">
-      <button id="btn-sound" class="chip" style="cursor:pointer;">Sound: ON</button>
-      <span class="chip" id="player-chip">Player #----</span>
-      <a href="../index.html" class="chip link">Pattachitra Sandbox</a>
+      <button id="btn-sound" class="px-chip btn-chip">SFX: ON</button>
+      <span class="px-chip" id="player-chip">PLAYER #----</span>
+      <a href="../index.html" class="px-chip link">SANDBOX</a>
     </div>
   </header>
 
   <main class="wrap">
     <section class="arena">
-      <div class="stats-row">
-        <div class="stat"><span class="lbl">BOSS HP</span><span class="val hp" id="hp-val">--%</span></div>
-        <div class="stat"><span class="lbl">ONLINE</span><span class="val" id="online-val">--</span></div>
-        <div class="stat"><span class="lbl">GLOBAL HITS</span><span class="val" id="hits-val">0</span></div>
-        <div class="stat"><span class="lbl">YOUR HITS</span><span class="val" id="my-hits-val">0</span></div>
+      <!-- Minecraft-style Boss Bar -->
+      <div class="boss-bar-panel">
+        <div class="boss-bar-head">
+          <span class="boss-name" id="boss-name">BOSS #1 &middot; OBSIDIAN TITAN</span>
+          <span class="boss-hp-num" id="hp-val">100.0% HP</span>
+        </div>
+        <div class="hp-bar-outer">
+          <div class="hp-bar-inner" id="hp-bar" style="width:100%"></div>
+          <div class="hp-notches"></div>
+        </div>
       </div>
 
-      <div class="hp-bar-outer"><div class="hp-bar-inner" id="hp-bar" style="width:100%"></div></div>
+      <!-- Compact RPG Stat Blocks -->
+      <div class="stats-row">
+        <div class="stat-block"><span class="lbl">RAIDERS</span><span class="val emerald" id="online-val">--</span></div>
+        <div class="stat-block"><span class="lbl">GLOBAL HITS</span><span class="val gold" id="hits-val">0</span></div>
+        <div class="stat-block"><span class="lbl">YOUR HITS</span><span class="val diamond" id="my-hits-val">0</span></div>
+      </div>
 
-      <div class="canvas-box">
+      <!-- Cobblestone/Obsidian Framed Arena -->
+      <div class="canvas-box" id="arena-box">
         <canvas id="boss-canvas" width="512" height="512"></canvas>
         <div id="taunt-pop" class="taunt-pop hidden">Bas itna hi?</div>
         <div id="death-overlay" class="death-overlay hidden">
-          <div class="death-title">SLAIN FOREVER</div>
+          <div class="death-title">BOSS SLAIN!</div>
           <p id="death-sub">Every living cell was wiped out. A new boss spawns at 00:00 IST.</p>
         </div>
       </div>
 
-      <div class="energy-wrap">
+      <!-- Segmented Blocky Energy Slots -->
+      <div class="energy-panel">
         <div class="energy-head">
-          <span>ENERGY</span>
-          <span id="energy-text">10 / 10</span>
+          <span>ATTACK ENERGY</span>
+          <span id="energy-text">6 / 6</span>
         </div>
-        <div class="energy-outer"><div class="energy-inner" id="energy-bar" style="width:100%"></div></div>
+        <div class="energy-slots" id="energy-slots"></div>
       </div>
 
+      <!-- Chunky Beveled Pixel Action Buttons -->
       <div class="action-row">
-        <button id="btn-share-card" class="btn primary">Download Share Card</button>
-        <a id="btn-x-share" class="btn" target="_blank" rel="noopener">Post on X</a>
-        <button id="btn-hall" class="btn">Hall of Kills</button>
+        <button id="btn-share-card" class="px-btn crimson">SHARE CARD</button>
+        <a id="btn-x-share" class="px-btn gold" target="_blank" rel="noopener">POST ON X</a>
+        <button id="btn-hall" class="px-btn stone">HALL OF KILLS</button>
       </div>
     </section>
 
     <aside class="panel">
-      <div class="card">
-        <h2>How It Works</h2>
+      <div class="stone-card">
+        <h2>RAID RULES</h2>
         <p>
-          One live 64&times;64 Neural Cellular Automaton runs on the server. Everyone on the internet attacks the
-          exact same boss at once. Tap or click to erase cells &mdash; it heals between hits. Every night it
-          retrains on the day's attack logs and comes back tougher. If the crowd wipes out every living cell,
-          it stays dead forever.
+          One live <strong>64&times;64 Neural Cellular Automaton</strong> monster runs on the server.
+          Click or tap to blast away cells &mdash; it heals between hits. Every night it retrains on
+          today's attacks. If the crowd wipes out every living cell, it stays <strong>dead forever</strong>.
         </p>
       </div>
 
-      <div class="card">
-        <h2>Hall of Kills</h2>
-        <div id="hall-list" class="hall-list">No bosses slain yet.</div>
+      <div class="stone-card">
+        <h2>HALL OF KILLS</h2>
+        <div id="hall-list" class="hall-list">No bosses slain yet. Gather a squad!</div>
       </div>
 
-      <div class="card">
-        <h2>Server Connection</h2>
+      <div class="stone-card">
+        <h2>SERVER LINK</h2>
         <div class="conn-row">
-          <input id="server-url" type="text" placeholder="wss://your-server/ws" />
-          <button id="btn-connect" class="btn">Connect</button>
+          <input id="server-url" type="text" placeholder="ws://localhost:8000/ws" />
+          <button id="btn-connect" class="px-btn stone sm">LINK</button>
         </div>
         <p class="tiny" id="conn-status">Waiting for server...</p>
       </div>
@@ -85,8 +100,8 @@
   </main>
 
   <footer class="footer">
-    <span>Original procedural boss art (CC0) &middot; NCA built on <a href="https://distill.pub/2020/growing-ca/" target="_blank" rel="noopener">Mordvintsev et al., Distill 2020</a></span>
-    <span>Anonymous play &middot; No accounts, no tracking</span>
+    <span>Original CC0 procedural boss art &middot; NCA based on <a href="https://distill.pub/2020/growing-ca/" target="_blank" rel="noopener">Mordvintsev et al., Distill 2020</a></span>
+    <span>Anonymous raid &middot; No accounts, no tracking</span>
   </footer>
 
   <script src="sfx.js"></script>
