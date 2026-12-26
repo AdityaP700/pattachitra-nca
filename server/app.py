@@ -146,7 +146,9 @@ async def lifespan(_app: FastAPI):
     async def tick_loop():
         while True:
             t0 = time.monotonic()
-            world.step()
+            # Tick when players are online or boss is still actively healing (<99% HP)
+            if manager.clients or (not world.dead and world.hp < 0.99):
+                world.step()
             world.check_daily_ist_rollover()
             dt = time.monotonic() - t0
             await asyncio.sleep(max(0.0, tick_dt - dt))
