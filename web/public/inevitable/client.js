@@ -42,6 +42,13 @@
   let lastDebugLogT = 0;
   let holdStartT = 0;
   let holdStartGrid = null;
+  let holdCurrentCanvas = null;
+  let slashTrails = [];
+  let leftEyeDead = false;
+  let rightEyeDead = false;
+  let coreDead = false;
+  let currentPhase = 0;
+  let bossDead = false;
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "F1") {
@@ -220,11 +227,14 @@
       }
       hallList.innerHTML = items
         .slice(0, 10)
-        .map(
-          (k) =>
+        .map((k) => {
+          const rCount = Math.max(1, k.players_ever || 1);
+          const rLabel = rCount === 1 ? "1 raider" : `${rCount} raiders`;
+          return (
             `<div class="hall-item"><strong>BOSS #${k.boss_id}</strong> (Night ${k.night}) &mdash; ` +
-            `${k.total_hits.toLocaleString()} hits by ${k.players_ever} raiders. Final blow: Player #${k.final_hit_player_number}</div>`
-        )
+            `${k.total_hits.toLocaleString()} hits by ${rLabel}. Final blow: Player #${k.final_hit_player_number}</div>`
+          );
+        })
         .join("");
     } catch {}
   }
@@ -277,6 +287,83 @@
       offCtx.putImageData(imgData, 0, 0);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(off, 0, 0, canvas.width, canvas.height);
+    }
+
+    // Weak-spot pixel target brackets (teaches eyes -> core mechanic visually)
+    if (!bossDead && bossId === 1) {
+      const sc = canvas.width / gridSize;
+      const pulse = 0.65 + 0.35 * Math.sin(performance.now() * 0.008);
+      const drawTarget = (gx, gy, rCells, color, label) => {
+        const cx = gx * sc, cy = gy * sc, rad = (rCells + 1.2) * sc;
+        const arm = 7;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = pulse;
+        ctx.lineWidth = 3;
+        // 4 pixel corner brackets
+        const corners = [
+          [-1, -1], [1, -1], [1, 1], [-1, 1],
+        ];
+        for (const [sx, sy] of corners) {
+          const x = cx + sx * rad, y = cy + sy * rad;
+          ctx.beginPath();
+          ctx.moveTo(x - sx * arm, y);
+          ctx.lineTo(x, y);
+          ctx.lineTo(x, y - sy * arm);
+          ctx.stroke();
+        }
+        if (label) {
+          ctx.font = 'bold 9px "Press Start 2P", monospace';
+          ctx.textAlign = "center";
+          ctx.fillStyle = color;
+          ctx.fillText(label, cx, cy - rad - 5);
+        }
+        ctx.restore();
+      };
+
+      const near66 = hpPct <= 70 && !leftEyeDead;
+      const near33 = hpPct <= 40 && leftEyeDead && !rightEyeDead;
+      if (!leftEyeDead) drawTarget(28, 12, 2.2, "#f5b935", near66 ? "EYE" : "");
+      if (!rightEyeDead) drawTarget(35, 12, 2.2, "#f5b935", near33 ? "EYE" : "");
+      if (leftEyeDead && rightEyeDead && !coreDead) {
+        drawTarget(32, 29, 3.2, "#ff5e7e", "CORE!");
+      }
+    }
+
+    // Cauterize hold-to-charge ring (0 -> 600ms)
+    if (holdStartGrid && holdCurrentCanvas && !bossDead) {
+      const held = performance.now() - holdStartT;
+      const frac = Math.min(1, held / 600);
+      if (held > 110) {
+        ctx.save();
+        ctx.strokeStyle = frac >= 1 ? "#ff7a2e" : "#3de0f0";
+        ctx.lineWidth = frac >= 1 ? 4 : 3;
+        ctx.beginPath();
+        ctx.arc(holdCurrentCanvas.x, holdCurrentCanvas.y, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+        ctx.stroke();
+        if (frac >= 1) {
+          ctx.font = 'bold 10px "Press Start 2P", monospace';
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#ff9a3d";
+          ctx.fillText("CAUTERIZE!", holdCurrentCanvas.x, holdCurrentCanvas.y - 24);
+        }
+        ctx.restore();
+      }
+    }
+
+    // Fiery cauterize slash trails
+    const nowT = performance.now();
+    slashTrails = slashTrails.filter((s) => nowT - s.t < 320);
+    for (const s of slashTrails) {
+      const a = 1 - (nowT - s.t) / 320;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 130, 42, ${a})`;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(s.x0, s.y0);
+      ctx.lineTo(s.x1, s.y1);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Draw square pixel sparks
@@ -373,19 +460,27 @@
       const isDead = (flags & 1) === 1;
       const isRegrowing = ((flags >> 1) & 1) === 1;
       const isStaggered = ((flags >> 2) & 1) === 1;
+      leftEyeDead = ((flags >> 3) & 1) === 1;
+      rightEyeDead = ((flags >> 4) & 1) === 1;
+      coreDead = ((flags >> 5) & 1) === 1;
       const phase = (flags >> 6) & 3;
+      currentPhase = phase;
+      bossDead = isDead;
       const isEnraged = ((flags >> 8) & 1) === 1;
       const isEnduring = ((flags >> 9) & 1) === 1;
 
       if (arenaBox) arenaBox.classList.toggle("enraged", isEnraged && !isDead);
       if (regenInd) {
-        if (isEnduring) {
+        if (isDead) {
+          regenInd.textContent = "SLAIN";
+          regenInd.className = "regen-ind enraged";
+        } else if (isEnduring) {
           regenInd.textContent = "ENDURES";
           regenInd.className = "regen-ind enraged";
-        } else if (isEnraged && !isDead) {
+        } else if (isEnraged) {
           regenInd.textContent = "ENRAGED 2X";
           regenInd.className = "regen-ind enraged";
-        } else if (isRegrowing && !isDead) {
+        } else if (isRegrowing) {
           regenInd.textContent = "REGROWING";
           regenInd.className = "regen-ind pulsing";
         } else {
@@ -453,7 +548,14 @@
   canvas.addEventListener("pointerdown", (ev) => {
     holdStartT = performance.now();
     holdStartGrid = pointerToGrid(ev);
+    holdCurrentCanvas = { x: holdStartGrid.nx * canvas.width, y: holdStartGrid.ny * canvas.height };
     canvas.setPointerCapture(ev.pointerId);
+  });
+
+  canvas.addEventListener("pointermove", (ev) => {
+    if (!holdStartGrid) return;
+    const g = pointerToGrid(ev);
+    holdCurrentCanvas = { x: g.nx * canvas.width, y: g.ny * canvas.height };
   });
 
   canvas.addEventListener("pointerup", (ev) => {
@@ -462,6 +564,7 @@
     const endG = pointerToGrid(ev);
     const startG = holdStartGrid;
     holdStartGrid = null;
+    holdCurrentCanvas = null;
 
     if (energy < 1) {
       if (sfx) sfx.empty();
@@ -477,6 +580,13 @@
         x1: Number(endG.gx.toFixed(2)),
         y1: Number(endG.gy.toFixed(2)),
       }));
+      slashTrails.push({
+        x0: startG.nx * canvas.width,
+        y0: startG.ny * canvas.height,
+        x1: endG.nx * canvas.width,
+        y1: endG.ny * canvas.height,
+        t: performance.now(),
+      });
     } else {
       ws.send(JSON.stringify({ x: Number(endG.gx.toFixed(2)), y: Number(endG.gy.toFixed(2)) }));
     }

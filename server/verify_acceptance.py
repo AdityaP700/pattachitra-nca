@@ -336,6 +336,8 @@ def run_check_8_timeout(cfg: dict[str, Any]) -> dict[str, Any]:
 
 def main() -> None:
     cfg = yaml.safe_load(Path("server/config.yaml").read_text(encoding="utf-8"))
+    # Never pollute real data/hall_of_kills.json during automated tests
+    cfg["hall_of_kills_path"] = "logs/_test_hall_of_kills.json"
     c1 = run_check_1(cfg)
     c2 = run_check_2(cfg)
     c3 = simulate_fight(cfg, n_players=1, max_sec=175.0, debug_log=False)
