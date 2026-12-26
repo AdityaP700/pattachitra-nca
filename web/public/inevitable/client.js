@@ -31,7 +31,37 @@
   const connStatus = document.getElementById("conn-status");
   const btnXShare = document.getElementById("btn-x-share");
   const btnSound = document.getElementById("btn-sound");
+  const btnView = document.getElementById("btn-view");
   const sfx = window.BossSFX;
+
+  // Pixel Art mode renders crisp 64x64 boss art masked by the live NCA alpha/healing field
+  // (freshly regrowing edges glow as living NCA tissue); toggle to RAW NCA anytime.
+  let viewMode = "pixel"; // "pixel" | "raw"
+  let spritePixels = null;
+  let loadedSpriteBossId = -1;
+
+  function loadBossSprite(id) {
+    if (loadedSpriteBossId === id) return;
+    loadedSpriteBossId = id;
+    const img = new Image();
+    img.onload = () => {
+      const sc = document.createElement("canvas");
+      sc.width = gridSize;
+      sc.height = gridSize;
+      const sctx = sc.getContext("2d");
+      sctx.drawImage(img, 0, 0, gridSize, gridSize);
+      spritePixels = sctx.getImageData(0, 0, gridSize, gridSize).data;
+    };
+    img.src = `sprites/boss_${id}.png`;
+  }
+  loadBossSprite(1);
+
+  if (btnView) {
+    btnView.addEventListener("click", () => {
+      viewMode = viewMode === "pixel" ? "raw" : "pixel";
+      btnView.textContent = viewMode === "pixel" ? "VIEW: PIXEL" : "VIEW: RAW NCA";
+    });
+  }
 
   const BOSS_NAMES = {
     1: "OBSIDIAN TITAN",
@@ -168,13 +198,45 @@
       const imgData = offCtx.createImageData(gridSize, gridSize);
       const dst = imgData.data;
       const bgR = 17, bgG = 14, bgB = 23;
+      const usePixel = viewMode === "pixel" && spritePixels && spritePixels.length === gridSize * gridSize * 4;
+
       for (let i = 0; i < gridSize * gridSize; i++) {
         const o = i * 4;
-        const a = lastRGBA[o + 3] / 255;
-        dst[o] = Math.min(255, lastRGBA[o] + (1 - a) * bgR) | 0;
-        dst[o + 1] = Math.min(255, lastRGBA[o + 1] + (1 - a) * bgG) | 0;
-        dst[o + 2] = Math.min(255, lastRGBA[o + 2] + (1 - a) * bgB) | 0;
-        dst[o + 3] = 255;
+        const ncaA = lastRGBA[o + 3] / 255;
+
+        if (usePixel) {
+          const spA = spritePixels[o + 3] / 255;
+          if (ncaA <= 0.1) {
+            dst[o] = bgR; dst[o + 1] = bgG; dst[o + 2] = bgB; dst[o + 3] = 255;
+          } else if (spA > 0.08) {
+            // Un-premultiply target sprite color and mask by live NCA health
+            const sr = Math.min(255, spritePixels[o] / Math.max(spA, 0.05));
+            const sg = Math.min(255, spritePixels[o + 1] / Math.max(spA, 0.05));
+            const sb = Math.min(255, spritePixels[o + 2] / Math.max(spA, 0.05));
+            // Freshly regrowing frontier (0.1 < ncaA < 0.78) glows luminous cyan-gold!
+            const healGlow = ncaA < 0.78 ? (1.0 - (ncaA - 0.1) / 0.68) * 0.65 : 0;
+            const vis = Math.min(1, ncaA * spA * 1.25);
+            const r = sr * (1 - healGlow) + 61 * healGlow;
+            const g = sg * (1 - healGlow) + 224 * healGlow;
+            const b = sb * (1 - healGlow) + 240 * healGlow;
+            dst[o] = Math.min(255, r * vis + bgR * (1 - vis)) | 0;
+            dst[o + 1] = Math.min(255, g * vis + bgG * (1 - vis)) | 0;
+            dst[o + 2] = Math.min(255, b * vis + bgB * (1 - vis)) | 0;
+            dst[o + 3] = 255;
+          } else {
+            // Subtle aura where living NCA cells extend slightly past sprite outline
+            const aura = ncaA * 0.25;
+            dst[o] = (bgR + 90 * aura) | 0;
+            dst[o + 1] = (bgG + 40 * aura) | 0;
+            dst[o + 2] = (bgB + 140 * aura) | 0;
+            dst[o + 3] = 255;
+          }
+        } else {
+          dst[o] = Math.min(255, lastRGBA[o] + (1 - ncaA) * bgR) | 0;
+          dst[o + 1] = Math.min(255, lastRGBA[o + 1] + (1 - ncaA) * bgG) | 0;
+          dst[o + 2] = Math.min(255, lastRGBA[o + 2] + (1 - ncaA) * bgB) | 0;
+          dst[o + 3] = 255;
+        }
       }
       offCtx.putImageData(imgData, 0, 0);
       ctx.imageSmoothingEnabled = false;
@@ -265,6 +327,7 @@
       const players = dv.getUint32(8, true);
       const totalHits = dv.getUint32(12, true);
       bossId = dv.getUint32(16, true);
+      loadBossSprite(bossId);
       night = dv.getUint32(20, true);
       const flags = dv.getUint32(24, true);
       learnedPlayers = dv.getUint32(28, true);
