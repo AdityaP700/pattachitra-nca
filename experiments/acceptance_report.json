@@ -1,69 +1,72 @@
 {
-  "check_1": {
-    "check": "1_solo_no_heal",
-    "time_s": 90.7,
-    "clicks": 136,
+  "check_1_solo_no_heal": {
+    "time_s": 75.35,
+    "clicks": 113,
+    "avg_px_per_click": 20.84,
+    "click_assertions_passed": 113,
     "target": "31 +/- 3 s",
     "pass": false
   },
-  "check_2": {
-    "check": "2_solo_9s_cycle",
-    "phase0_9s_drop_pct": 45.35,
-    "max_hp_after_66_floor_broken_pct": 27.18,
-    "target": "9-13% drop per 9s cycle, never rises above 66% floor",
+  "check_2_phase_drops": {
+    "drops_pct": {
+      "phase_0": 35.12,
+      "phase_1": 31.51,
+      "phase_2": 37.32,
+      "phase_3": 31.42
+    },
+    "never_above_ceiling": true,
+    "target": "11 / 9 / 7 / 5 % (+/- 2)",
     "pass": false
   },
-  "check_3": {
+  "check_3_solo_kill": {
     "n_players": 1,
     "killed": true,
-    "kill_time_s": 20.4,
-    "final_alive_px": 0,
-    "max_alive_seen": 2355,
-    "min_alive_seen": 0,
-    "bbox_violated": false,
-    "max_major_blobs": 1,
+    "kill_time_s": 34.7,
+    "click_assertions_passed": 52,
+    "wound_open_spontaneous_deaths": 0,
     "floor_violated": false,
-    "perm_cautery_px": 0,
-    "core_caut_refused": true,
-    "target": "85-105 s",
+    "bbox_within_5pct": true,
+    "max_major_blobs": 1,
+    "target": "90-120 s",
     "pass": false
   },
-  "check_4": {
+  "check_4_4x_kill": {
     "n_players": 4,
     "killed": true,
-    "kill_time_s": 11.5,
-    "final_alive_px": 0,
-    "max_alive_seen": 2355,
-    "min_alive_seen": 0,
-    "bbox_violated": false,
-    "max_major_blobs": 1,
+    "kill_time_s": 13.5,
+    "click_assertions_passed": 81,
+    "wound_open_spontaneous_deaths": 0,
     "floor_violated": false,
-    "perm_cautery_px": 0,
-    "core_caut_refused": true,
-    "target": "30-45 s, no floor bypass",
+    "bbox_within_5pct": true,
+    "max_major_blobs": 1,
+    "target": "40-55 s, floor_violated=false",
     "pass": false
   },
-  "check_5": {
-    "check": "5_bounds_and_silhouette",
-    "max_alive_seen": 2355,
-    "min_alive_seen": 0,
-    "bbox_violated": false,
+  "check_5_zero_spontaneous_deaths": {
+    "click_assertions_passed": 246,
+    "wound_open_spontaneous_deaths": 0,
+    "pass": true
+  },
+  "check_6_silhouette": {
+    "bbox_within_5pct": true,
     "max_major_blobs": 1,
     "pass": true
   },
-  "check_6": {
-    "n_players": 1,
-    "killed": true,
-    "kill_time_s": 14.3,
-    "final_alive_px": 0,
-    "max_alive_seen": 2355,
-    "min_alive_seen": 0,
-    "bbox_violated": false,
-    "max_major_blobs": 2,
-    "floor_violated": false,
-    "perm_cautery_px": 353,
-    "core_caut_refused": true,
-    "target": "caut <= 353 px, core refused, completes",
+  "check_7_enrage": {
+    "enrage_triggered_at_s": 6.05,
+    "normal_cap_px_s": 30.0,
+    "enraged_cap_px_s": 60.0,
+    "normal_window_growth_px": -254,
+    "enraged_window_growth_px": 45,
+    "ratio": 45.0,
     "pass": true
+  },
+  "check_8_180s_timeout": {
+    "saw_endures_state": true,
+    "endures_count": 1,
+    "post_reset_hp_pct": 99.45,
+    "post_reset_phase": 0,
+    "post_reset_fight_elapsed_s": 0.0,
+    "pass": false
   }
 }

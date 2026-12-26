@@ -1,6 +1,6 @@
-# The Inevitable — Server Configuration
+# The Inevitable — Server Configuration (Steps 7-11)
 grid_size: 64
-tick_rate_hz: 20.0          # NCA steps per second on CPU
+tick_rate_hz: 20.0          # NCA steps per second on CPU (during REGROWING)
 broadcast_fps: 10.0         # Frame broadcasts per second to connected clients
 hit_radius: 4.0             # Step 1: filled disc of radius 4 (~50 px), clipped to grid
 energy_max: 6.0             # Existing click capacity
@@ -8,15 +8,22 @@ energy_refill_per_sec: 1.5  # Existing click rate (no cooldowns)
 max_connections: 1200       # Hard cap on concurrent WebSocket connections
 ip_rate_limit_per_sec: 12   # In-memory hashed-IP hit cap per second
 
-# Step 2: Window state machine constants
-wound_open_sec: 5.0
-regrowing_sec: 4.0
-max_regen_px_per_sec: 30.0
-
-# Step 3: Phase floors & per-phase regen caps (px/s)
+# Step 9: Inverted competitive per-phase regen caps (px/s) and (open, regrowing) windows (s)
 phase_floors: [0.66, 0.33]
-phase_regen_caps: [30.0, 21.0, 12.0, 4.0]
+phase_regen_caps: [30.0, 40.0, 55.0, 70.0]
+phase_windows:
+  - [5.0, 4.0]
+  - [4.5, 4.5]
+  - [4.0, 5.0]
+  - [3.5, 5.5]
 stagger_sec: 3.0
+
+# Step 10: Enrage after 6.0 s without damage
+enrage_idle_sec: 6.0
+
+# Step 11: Hard fight cap -> 3 s regrow to 100% ("THE INEVITABLE ENDURES") & restart
+fight_timeout_sec: 180.0
+endures_regrow_sec: 3.0
 
 # Step 5: Cauterize line constants
 cauterize_line_px: 40

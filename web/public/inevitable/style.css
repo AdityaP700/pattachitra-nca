@@ -175,6 +175,22 @@ body {
   border-color: var(--emerald);
   animation: regen-pulse 0.7s ease-in-out infinite alternate;
 }
+.regen-ind.enraged {
+  background: #5c1010;
+  color: #ff8a8a;
+  border-color: var(--crimson);
+  animation: enrage-pulse 0.45s ease-in-out infinite alternate;
+}
+.canvas-box.enraged {
+  box-shadow:
+    0 0 0 3px var(--crimson),
+    0 0 0 6px var(--ink),
+    0 0 32px rgba(224, 60, 60, 0.75);
+}
+@keyframes enrage-pulse {
+  from { box-shadow: 0 0 6px var(--crimson); filter: brightness(0.95); }
+  to { box-shadow: 0 0 18px var(--crimson); filter: brightness(1.3); }
+}
 @keyframes regen-pulse {
   from { box-shadow: 0 0 4px var(--emerald); filter: brightness(0.95); }
   to { box-shadow: 0 0 14px var(--emerald); filter: brightness(1.25); }

@@ -374,15 +374,27 @@
       const isRegrowing = ((flags >> 1) & 1) === 1;
       const isStaggered = ((flags >> 2) & 1) === 1;
       const phase = (flags >> 6) & 3;
+      const isEnraged = ((flags >> 8) & 1) === 1;
+      const isEnduring = ((flags >> 9) & 1) === 1;
 
+      if (arenaBox) arenaBox.classList.toggle("enraged", isEnraged && !isDead);
       if (regenInd) {
-        if (isRegrowing && !isDead) {
+        if (isEnduring) {
+          regenInd.textContent = "ENDURES";
+          regenInd.className = "regen-ind enraged";
+        } else if (isEnraged && !isDead) {
+          regenInd.textContent = "ENRAGED 2X";
+          regenInd.className = "regen-ind enraged";
+        } else if (isRegrowing && !isDead) {
           regenInd.textContent = "REGROWING";
           regenInd.className = "regen-ind pulsing";
         } else {
           regenInd.textContent = isStaggered ? "STAGGERED" : "WOUND OPEN";
           regenInd.className = "regen-ind off";
         }
+      }
+      if (isEnduring) {
+        showTaunt("THE INEVITABLE ENDURES");
       }
       if (floorTick66) floorTick66.classList.toggle("broken", phase >= 1);
       if (floorTick33) floorTick33.classList.toggle("broken", phase >= 3);
