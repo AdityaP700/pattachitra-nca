@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pattachitra NCA — Living Odisha Art (Scratch to Heal)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <h1>Pattachitra NCA</h1>
+        <p class="subtitle">Neural Cellular Automata trained on CC0 Odisha &amp; Kalighat art from The Met</p>
+      </div>
+    </div>
+    <div class="telemetry">
+      <a href="inevitable/index.html" class="pill" style="text-decoration:none;border-color:#d94e2a;color:#fff;background:rgba(217,78,42,0.28);">Play The Inevitable &rarr;</a>
+      <span class="pill" id="backend-badge">WebGL2</span>
+      <span class="pill" id="fps-badge">-- fps</span>
+      <span class="pill" id="step-badge">Step 0</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage-panel">
+      <div class="canvas-frame">
+        <canvas id="nca-canvas" width="448" height="448"></canvas>
+        <div class="canvas-hint" id="canvas-hint">Drag across the motif to scratch &amp; watch it heal</div>
+      </div>
+
+      <div class="controls-bar">
+        <button id="btn-seed" class="btn primary">Regrow from 1 Pixel</button>
+        <button id="btn-cut" class="btn">30% Cut</button>
+        <button id="btn-pause" class="btn">Pause</button>
+        <label class="slider-ctrl">
+          <span>Brush</span>
+          <input id="brush-size" type="range" min="2" max="14" value="6" />
+        </label>
+        <label class="slider-ctrl">
+          <span>Speed</span>
+          <input id="speed-slider" type="range" min="1" max="4" value="2" />
+        </label>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card">
+        <h2>Select Motif</h2>
+        <div id="motif-grid" class="motif-grid"></div>
+      </div>
+
+      <div class="card" id="source-card">
+        <h2>Artwork Provenance (CC0)</h2>
+        <div id="source-meta" class="meta-body">Loading motif metadata...</div>
+      </div>
+
+      <div class="card">
+        <h2>How It Works</h2>
+        <p class="explainer">
+          Every pixel is an identical tiny neural network (~8,300 parameters) seeing only its 3&times;3 neighborhood
+          via Sobel filters and 12 hidden communication channels. No central controller exists — yet starting from
+          a single alive pixel, the cells self-organize into the motif and regenerate whenever you erase part of it.
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <span>MIT Code &middot; CC0 Public Domain Artworks via <a href="https://www.metmuseum.org/hubs/open-access" target="_blank" rel="noopener">The Met Open Access</a></span>
+    <span>Inspired by Mordvintsev et al. (Distill, 2020)</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

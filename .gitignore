@@ -22,7 +22,11 @@ build/
 
 # Raw data & heavy artifacts (>20 MB stay out of git)
 data/raw/
+data/private/
 checkpoints/
+checkpoints/private/
+web/private_models/
+logs/
 *.pt
 *.pth
 *.ckpt

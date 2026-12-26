@@ -612,10 +612,10 @@ document.getElementById("btn-export-attacks").addEventListener("click", () => {
   URL.revokeObjectURL(url);
 });
 
-// Render D3 Evaluation Table if published
+// Render D3 Evaluation Table if present locally
 async function loadEvalTable() {
   try {
-    const r = await fetch("models/doomsday_eval.json");
+    const r = await fetch("private_models/doomsday_eval.json");
     if (!r.ok) return;
     const data = await r.json();
     if (!data.stages || !data.stages.length) return;
@@ -668,15 +668,19 @@ function loop(now) {
 }
 
 async function init() {
-  // Try Doomsday 5-stage manifest first; fall back to Pattachitra manifest for instant preview
+  // Local-only mode: loads strictly from gitignored web/private_models/
   try {
-    const r = await fetch("models/doomsday_manifest.json");
+    const r = await fetch("private_models/doomsday_manifest.json");
     if (r.ok) {
       const m = await r.json();
       if (m.stages && m.stages.length > 0) {
-        stagesList = m.stages;
+        stagesList = m.stages.map((s) => ({
+          ...s,
+          file: s.file.replace(/^models\//, "private_models/"),
+        }));
         if (m.target && m.target.file) {
-          const tr = await fetch(m.target.file);
+          const tf = m.target.file.replace(/^models\//, "private_models/");
+          const tr = await fetch(tf);
           if (tr.ok) targetRef = await tr.json();
         }
       }
