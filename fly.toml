@@ -1,0 +1,20 @@
+app = "the-inevitable-nca"
+primary_region = "bom" # Mumbai (closest to IST midnight rollover)
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "7860"
+  INEVITABLE_CONFIG = "server/config.yaml"
+
+[http_service]
+  internal_port = 7860
+  force_https = true
+  auto_stop_machines = "off" # Always-on so the live boss state & WebSockets never sleep
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
