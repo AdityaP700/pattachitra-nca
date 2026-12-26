@@ -46,5 +46,22 @@ All training runs, benchmarks, ablations, and failures are recorded here with ex
 
 *(Paused local training during `shiva_nandin` due to sustained laptop GPU thermal throttling down to ~2.0 steps/s; handing off full 8,000-step 56×56 training of all 7 motifs to Google Colab L4/A100 via `notebooks/train_colab.ipynb`.)*
 
+---
+
+### Doomsday Mode — 5-Stage Curriculum (Local RTX 4050 48×48 Fast Pass)
+
+Evaluated over **50 randomized trials** per stage × 5 damage types (`holes`, `slash`, `half_cut`, `bomb`, `scramble`) × 3 severities (30%, 50%, 70%), 200 heal steps. Full breakdown in [experiments/doomsday_eval.md](doomsday_eval.md).
+
+| Stage | Damage Config | Steps | Time (s) | Steps/s | Clean Loss@200 | Mean Recovery @ 50% | Mean Recovery @ 70% | GPU |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| Stage 1 | `holes` (8–14%) | 1,200 | 339.6 | 3.53 | 0.01979 | 65.10% | 64.04% | RTX 4050 Laptop |
+| Stage 2 | `holes`, `slash` (16–25%) | +600 | 148.6 | 4.04 | 0.01442 | 67.35% | 67.13% | RTX 4050 Laptop |
+| Stage 3 | `+ half_cut` (30–42%) | +600 | 161.8 | 3.71 | 0.01557 | 68.19% | 64.20% | RTX 4050 Laptop |
+| Stage 4 | `+ bomb` (45–56%) | +600 | 231.5 | 2.59 | 0.01401 | **70.77%** | **69.35%** | RTX 4050 Laptop |
+| Stage 5 | `+ scramble` (50–70%) | +600 | 305.2 | 1.97 | **0.01335** | 69.51% | 66.56% | RTX 4050 Laptop |
+
+**Acceptance note (D3):** With the fast local 3,600-step budget, clean loss improved from `0.01979 → 0.01335` and mean 50% recovery rose from `65.10% → 70.77%`, but Stage 5 is below the `≥ 90%` acceptance target. Run the full 27,000-step (`8k+4k+4k+5k+6k`) `64×64` curriculum in `notebooks/train_doomsday_colab.ipynb` on Colab L4/A100 to push Stage 5 past 90% recovery.
+
+
 
 
