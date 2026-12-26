@@ -28,6 +28,16 @@
   const serverInput = document.getElementById("server-url");
   const connStatus = document.getElementById("conn-status");
   const btnXShare = document.getElementById("btn-x-share");
+  const btnSound = document.getElementById("btn-sound");
+  const sfx = window.BossSFX;
+  let wasDead = false;
+
+  if (btnSound && sfx) {
+    btnSound.addEventListener("click", () => {
+      const m = sfx.toggleMute();
+      btnSound.textContent = m ? "Sound: OFF" : "Sound: ON";
+    });
+  }
 
   const params = new URLSearchParams(location.search);
   const defaultWs =
@@ -190,15 +200,20 @@
       if (dippedBelow80 && hpPct >= 90 && !isDead) {
         dippedBelow80 = false;
         showTaunt("Phir se?");
+        if (sfx) sfx.regrow();
       } else if (prevHp - hpPct >= 1.2 && !isDead) {
         showTaunt("Bas itna hi?");
+        if (sfx) sfx.tauntHit();
       }
 
       if (isDead) {
+        if (!wasDead && sfx) sfx.death();
+        wasDead = true;
         deathOverlay.classList.remove("hidden");
         deathSub.textContent = `Boss #${bossId} was wiped out after ${totalHits.toLocaleString()} hits. A new boss spawns at 00:00 IST.`;
         loadHallOfKills(wsUrl);
       } else {
+        wasDead = false;
         deathOverlay.classList.add("hidden");
       }
 
@@ -209,7 +224,10 @@
 
   function sendHit(ev) {
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    if (energy < 1) return;
+    if (energy < 1) {
+      if (sfx) sfx.empty();
+      return;
+    }
     const rect = canvas.getBoundingClientRect();
     const nx = (ev.clientX - rect.left) / rect.width;
     const ny = (ev.clientY - rect.top) / rect.height;
@@ -220,7 +238,11 @@
     myHits++;
     myHitsVal.textContent = myHits.toLocaleString();
     hitRipples.push({ cx: nx * canvas.width, cy: ny * canvas.height, t: performance.now() });
-    if (myHits % 12 === 0) showTaunt("Bas itna hi?");
+    if (sfx) sfx.hit();
+    if (myHits % 12 === 0) {
+      showTaunt("Bas itna hi?");
+      if (sfx) sfx.tauntHit();
+    }
     updateXLink();
   }
 
@@ -270,6 +292,7 @@
     a.href = c.toDataURL("image/png");
     a.download = `the-inevitable-day${night + 1}.png`;
     a.click();
+    if (sfx) sfx.share();
   });
 
   // Smooth client-side energy bar refill
