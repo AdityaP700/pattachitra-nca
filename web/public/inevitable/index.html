@@ -28,15 +28,18 @@
 
   <main class="wrap">
     <section class="arena">
-      <!-- Minecraft-style Boss Bar -->
+      <!-- Minecraft-style Boss Bar with 66% & 33% Phase Floor Ticks + Regen Indicator -->
       <div class="boss-bar-panel">
         <div class="boss-bar-head">
           <span class="boss-name" id="boss-name">BOSS #1 &middot; OBSIDIAN TITAN</span>
+          <span class="regen-ind off" id="regen-ind" title="Boss regeneration window">REGEN OFF</span>
           <span class="boss-hp-num" id="hp-val">100.0% HP</span>
         </div>
         <div class="hp-bar-outer">
           <div class="hp-bar-inner" id="hp-bar" style="width:100%"></div>
           <div class="hp-notches"></div>
+          <div class="floor-tick" id="floor-tick-33" style="left:33%" title="Phase Floor 33%"></div>
+          <div class="floor-tick" id="floor-tick-66" style="left:66%" title="Phase Floor 66%"></div>
         </div>
       </div>
 
@@ -50,6 +53,7 @@
       <!-- Cobblestone/Obsidian Framed Arena -->
       <div class="canvas-box" id="arena-box">
         <canvas id="boss-canvas" width="512" height="512"></canvas>
+        <div id="debug-overlay" class="debug-overlay hidden"></div>
         <div id="taunt-pop" class="taunt-pop hidden">Bas itna hi?</div>
         <div id="death-overlay" class="death-overlay hidden">
           <div class="death-title">BOSS SLAIN!</div>

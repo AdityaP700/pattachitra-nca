@@ -32,7 +32,43 @@
   const btnXShare = document.getElementById("btn-x-share");
   const btnSound = document.getElementById("btn-sound");
   const btnView = document.getElementById("btn-view");
+  const regenInd = document.getElementById("regen-ind");
+  const floorTick66 = document.getElementById("floor-tick-66");
+  const floorTick33 = document.getElementById("floor-tick-33");
+  const debugOverlay = document.getElementById("debug-overlay");
   const sfx = window.BossSFX;
+
+  let debugVisible = false;
+  let lastDebugLogT = 0;
+  let holdStartT = 0;
+  let holdStartGrid = null;
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "F1") {
+      e.preventDefault();
+      debugVisible = !debugVisible;
+      debugOverlay.classList.toggle("hidden", !debugVisible);
+    }
+  });
+
+  function updateDebugUI(d) {
+    if (!d) return;
+    if (debugVisible) {
+      debugOverlay.textContent =
+        `[F1 DEBUG — 5s window]\n` +
+        `erased/s : ${d.erased_per_sec}\n` +
+        `regrown/s: ${d.regrown_per_sec}\n` +
+        `net/s    : ${d.net_per_sec >= 0 ? "+" : ""}${d.net_per_sec}\n` +
+        `alive px : ${d.alive_px} / 2355\n` +
+        `NCA st/s : ${d.nca_steps_per_sec}\n` +
+        `state    : ${d.window_state} (P${d.phase}) | caut=${d.perm_cautery_px}/353`;
+    }
+    const now = performance.now();
+    if (debugVisible && now - lastDebugLogT >= 5000) {
+      lastDebugLogT = now;
+      console.log("[DEBUG 5s]", d);
+    }
+  }
 
   // Pixel Art mode renders crisp 64x64 boss art masked by the live NCA alpha/healing field
   // (freshly regrowing edges glow as living NCA tissue); toggle to RAW NCA anytime.
@@ -318,6 +354,9 @@
         } else if (msg.type === "ack") {
           energy = msg.energy;
           lastEnergyT = performance.now();
+          if (msg.debug) updateDebugUI(msg.debug);
+        } else if (msg.type === "debug" && msg.debug) {
+          updateDebugUI(msg.debug);
         }
         return;
       }
@@ -332,6 +371,21 @@
       const flags = dv.getUint32(24, true);
       learnedPlayers = dv.getUint32(28, true);
       const isDead = (flags & 1) === 1;
+      const isRegrowing = ((flags >> 1) & 1) === 1;
+      const isStaggered = ((flags >> 2) & 1) === 1;
+      const phase = (flags >> 6) & 3;
+
+      if (regenInd) {
+        if (isRegrowing && !isDead) {
+          regenInd.textContent = "REGROWING";
+          regenInd.className = "regen-ind pulsing";
+        } else {
+          regenInd.textContent = isStaggered ? "STAGGERED" : "WOUND OPEN";
+          regenInd.className = "regen-ind off";
+        }
+      }
+      if (floorTick66) floorTick66.classList.toggle("broken", phase >= 1);
+      if (floorTick33) floorTick33.classList.toggle("broken", phase >= 3);
 
       const prevHp = hpPct;
       hpPct = hpBp / 100.0;
@@ -372,26 +426,56 @@
     };
   }
 
-  function sendHit(ev) {
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  function pointerToGrid(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = (ev.clientX - rect.left) / rect.width;
+    const ny = (ev.clientY - rect.top) / rect.height;
+    return {
+      nx,
+      ny,
+      gx: Math.max(0, Math.min(gridSize - 1, nx * gridSize)),
+      gy: Math.max(0, Math.min(gridSize - 1, ny * gridSize)),
+    };
+  }
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    holdStartT = performance.now();
+    holdStartGrid = pointerToGrid(ev);
+    canvas.setPointerCapture(ev.pointerId);
+  });
+
+  canvas.addEventListener("pointerup", (ev) => {
+    if (!ws || ws.readyState !== WebSocket.OPEN || !holdStartGrid) return;
+    const heldMs = performance.now() - holdStartT;
+    const endG = pointerToGrid(ev);
+    const startG = holdStartGrid;
+    holdStartGrid = null;
+
     if (energy < 1) {
       if (sfx) sfx.empty();
       return;
     }
-    const rect = canvas.getBoundingClientRect();
-    const nx = (ev.clientX - rect.left) / rect.width;
-    const ny = (ev.clientY - rect.top) / rect.height;
-    const gx = Math.max(0, Math.min(gridSize - 1, nx * gridSize));
-    const gy = Math.max(0, Math.min(gridSize - 1, ny * gridSize));
-    ws.send(JSON.stringify({ x: Number(gx.toFixed(2)), y: Number(gy.toFixed(2)) }));
+
+    const isCauterize = heldMs >= 600;
+    if (isCauterize) {
+      ws.send(JSON.stringify({
+        type: "cauterize",
+        x0: Number(startG.gx.toFixed(2)),
+        y0: Number(startG.gy.toFixed(2)),
+        x1: Number(endG.gx.toFixed(2)),
+        y1: Number(endG.gy.toFixed(2)),
+      }));
+    } else {
+      ws.send(JSON.stringify({ x: Number(endG.gx.toFixed(2)), y: Number(endG.gy.toFixed(2)) }));
+    }
 
     energy = Math.max(0, energy - 1);
     wasEnergyFull = false;
     myHits++;
     myHitsVal.textContent = myHits.toLocaleString();
 
-    const isCrit = myHits % 5 === 0;
-    spawnHitFX(nx * canvas.width, ny * canvas.height, isCrit);
+    const isCrit = isCauterize || myHits % 5 === 0;
+    spawnHitFX(endG.nx * canvas.width, endG.ny * canvas.height, isCrit);
     triggerShake();
     if (sfx) sfx.hit(isCrit);
     if (myHits % 12 === 0) {
@@ -399,9 +483,14 @@
       if (sfx) sfx.tauntHit();
     }
     updateXLink();
-  }
+  });
 
-  canvas.addEventListener("pointerdown", sendHit);
+  // Poll debug stats once per second when F1 overlay is open
+  setInterval(() => {
+    if (debugVisible && ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: "debug" }));
+    }
+  }, 1000);
   document.getElementById("btn-connect").addEventListener("click", () => connect(serverInput.value.trim()));
   document.getElementById("btn-hall").addEventListener("click", () => {
     hallList.scrollIntoView({ behavior: "smooth" });

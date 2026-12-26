@@ -149,6 +149,49 @@ body {
     rgba(9, 8, 12, 0.7) 10%
   );
 }
+.floor-tick {
+  position: absolute; top: 0; bottom: 0; width: 3px;
+  background: var(--gold);
+  box-shadow: 0 0 6px var(--gold);
+  pointer-events: none;
+}
+.floor-tick.broken { opacity: 0.22; box-shadow: none; }
+
+.regen-ind {
+  font-family: var(--font-px);
+  font-size: 0.48rem;
+  padding: 0.25rem 0.45rem;
+  border: 2px solid var(--ink);
+  transition: opacity 0.15s;
+}
+.regen-ind.off {
+  background: var(--obsidian);
+  color: #6b6578;
+  opacity: 0.65;
+}
+.regen-ind.pulsing {
+  background: #144a2a;
+  color: var(--emerald);
+  border-color: var(--emerald);
+  animation: regen-pulse 0.7s ease-in-out infinite alternate;
+}
+@keyframes regen-pulse {
+  from { box-shadow: 0 0 4px var(--emerald); filter: brightness(0.95); }
+  to { box-shadow: 0 0 14px var(--emerald); filter: brightness(1.25); }
+}
+
+.debug-overlay {
+  position: absolute; top: 8px; left: 8px;
+  background: rgba(9, 8, 12, 0.88);
+  border: 2px solid var(--diamond);
+  color: #dff9ff;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  padding: 6px 8px;
+  pointer-events: none;
+  white-space: pre;
+}
 
 /* RPG Stat Blocks */
 .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; }

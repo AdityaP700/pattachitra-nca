@@ -216,11 +216,24 @@ async def ws_endpoint(ws: WebSocket) -> None:
         await ws.send_bytes(world.encode_frame(len(manager.clients)))
         while True:
             msg = await ws.receive_json()
-            if "x" in msg and "y" in msg:
+            if msg.get("type") == "cauterize" and "x0" in msg and "y0" in msg:
+                ok, energy = manager.consume_hit(sess)
+                if ok:
+                    world.apply_cauterize(
+                        float(msg["x0"]),
+                        float(msg["y0"]),
+                        float(msg.get("x1", msg["x0"])),
+                        float(msg.get("y1", msg["y0"])),
+                        sess.player_number,
+                    )
+                await ws.send_json({"type": "ack", "ok": ok, "energy": round(energy, 2), "debug": world.debug_stats()})
+            elif msg.get("type") == "debug":
+                await ws.send_json({"type": "debug", "debug": world.debug_stats()})
+            elif "x" in msg and "y" in msg:
                 ok, energy = manager.consume_hit(sess)
                 if ok:
                     world.apply_hit(float(msg["x"]), float(msg["y"]), sess.player_number)
-                await ws.send_json({"type": "ack", "ok": ok, "energy": round(energy, 2)})
+                await ws.send_json({"type": "ack", "ok": ok, "energy": round(energy, 2), "debug": world.debug_stats()})
     except WebSocketDisconnect:
         manager.disconnect(ws)
     except Exception:

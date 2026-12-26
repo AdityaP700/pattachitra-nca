@@ -1,0 +1,69 @@
+{
+  "check_1": {
+    "check": "1_solo_no_heal",
+    "time_s": 90.7,
+    "clicks": 136,
+    "target": "31 +/- 3 s",
+    "pass": false
+  },
+  "check_2": {
+    "check": "2_solo_9s_cycle",
+    "phase0_9s_drop_pct": 45.35,
+    "max_hp_after_66_floor_broken_pct": 27.18,
+    "target": "9-13% drop per 9s cycle, never rises above 66% floor",
+    "pass": false
+  },
+  "check_3": {
+    "n_players": 1,
+    "killed": true,
+    "kill_time_s": 20.4,
+    "final_alive_px": 0,
+    "max_alive_seen": 2355,
+    "min_alive_seen": 0,
+    "bbox_violated": false,
+    "max_major_blobs": 1,
+    "floor_violated": false,
+    "perm_cautery_px": 0,
+    "core_caut_refused": true,
+    "target": "85-105 s",
+    "pass": false
+  },
+  "check_4": {
+    "n_players": 4,
+    "killed": true,
+    "kill_time_s": 11.5,
+    "final_alive_px": 0,
+    "max_alive_seen": 2355,
+    "min_alive_seen": 0,
+    "bbox_violated": false,
+    "max_major_blobs": 1,
+    "floor_violated": false,
+    "perm_cautery_px": 0,
+    "core_caut_refused": true,
+    "target": "30-45 s, no floor bypass",
+    "pass": false
+  },
+  "check_5": {
+    "check": "5_bounds_and_silhouette",
+    "max_alive_seen": 2355,
+    "min_alive_seen": 0,
+    "bbox_violated": false,
+    "max_major_blobs": 1,
+    "pass": true
+  },
+  "check_6": {
+    "n_players": 1,
+    "killed": true,
+    "kill_time_s": 14.3,
+    "final_alive_px": 0,
+    "max_alive_seen": 2355,
+    "min_alive_seen": 0,
+    "bbox_violated": false,
+    "max_major_blobs": 2,
+    "floor_violated": false,
+    "perm_cautery_px": 353,
+    "core_caut_refused": true,
+    "target": "caut <= 353 px, core refused, completes",
+    "pass": true
+  }
+}

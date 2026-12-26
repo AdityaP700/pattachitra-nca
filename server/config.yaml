@@ -1,12 +1,28 @@
 # The Inevitable — Server Configuration
 grid_size: 64
-tick_rate_hz: 20.0         # NCA steps per second on CPU
-broadcast_fps: 10.0        # Frame broadcasts per second to connected clients
-hit_radius: 2.5            # Erasure radius in grid cells (calibrated in M4)
-energy_max: 6.0            # Max stored hits per player (prevents 1-frame burst wipes)
-energy_refill_per_sec: 1.5 # Energy gained per second per player
-max_connections: 1200      # Hard cap on concurrent WebSocket connections
-ip_rate_limit_per_sec: 12  # In-memory hashed-IP hit cap per second
+tick_rate_hz: 20.0          # NCA steps per second on CPU
+broadcast_fps: 10.0         # Frame broadcasts per second to connected clients
+hit_radius: 4.0             # Step 1: filled disc of radius 4 (~50 px), clipped to grid
+energy_max: 6.0             # Existing click capacity
+energy_refill_per_sec: 1.5  # Existing click rate (no cooldowns)
+max_connections: 1200       # Hard cap on concurrent WebSocket connections
+ip_rate_limit_per_sec: 12   # In-memory hashed-IP hit cap per second
+
+# Step 2: Window state machine constants
+wound_open_sec: 5.0
+regrowing_sec: 4.0
+max_regen_px_per_sec: 30.0
+
+# Step 3: Phase floors & per-phase regen caps (px/s)
+phase_floors: [0.66, 0.33]
+phase_regen_caps: [30.0, 21.0, 12.0, 4.0]
+stagger_sec: 3.0
+
+# Step 5: Cauterize line constants
+cauterize_line_px: 40
+cauterize_cap_fraction: 0.15  # < 15% of 2355 = 353 px max
+
+debug: false
 
 model_path: server/models/boss_1_v0.json
 models_dir: server/models
