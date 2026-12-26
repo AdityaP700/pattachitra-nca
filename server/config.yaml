@@ -1,0 +1,15 @@
+# The Inevitable — Server Configuration
+grid_size: 64
+tick_rate_hz: 20.0         # NCA steps per second on CPU
+broadcast_fps: 10.0        # Frame broadcasts per second to connected clients
+hit_radius: 2.5            # Erasure radius in grid cells (calibrated in M4)
+energy_max: 6.0            # Max stored hits per player (prevents 1-frame burst wipes)
+energy_refill_per_sec: 1.5 # Energy gained per second per player
+max_connections: 1200      # Hard cap on concurrent WebSocket connections
+ip_rate_limit_per_sec: 12  # In-memory hashed-IP hit cap per second
+
+model_path: server/models/boss_1_v0.json
+models_dir: server/models
+hall_of_kills_path: data/hall_of_kills.json
+logs_dir: logs
+daily_reset_tz: Asia/Kolkata

@@ -1,0 +1,18 @@
+[
+  {
+    "boss_id": 1,
+    "night": 0,
+    "died_at": "2026-12-26T08:25:05.857511+00:00",
+    "players_ever": 0,
+    "total_hits": 2455,
+    "final_hit_player_number": 1454
+  },
+  {
+    "boss_id": 1,
+    "night": 0,
+    "died_at": "2026-12-26T08:25:03.083905+00:00",
+    "players_ever": 0,
+    "total_hits": 1729,
+    "final_hit_player_number": 1128
+  }
+]
