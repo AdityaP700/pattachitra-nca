@@ -62,6 +62,16 @@ Evaluated over **50 randomized trials** per stage × 5 damage types (`holes`, `s
 
 **Acceptance note (D3):** With the fast local 3,600-step budget, clean loss improved from `0.01979 → 0.01335` and mean 50% recovery rose from `65.10% → 70.77%`, but Stage 5 is below the `≥ 90%` acceptance target. Run the full 27,000-step (`8k+4k+4k+5k+6k`) `64×64` curriculum in `notebooks/train_doomsday_colab.ipynb` on Colab L4/A100 to push Stage 5 past 90% recovery.
 
+---
+
+### The Inevitable — Boss #1 (`boss_1_v0`, 64×64 Crowd-Tough NCA)
+
+| Run | Steps | Time (s) | Clean Loss@200 | Healthy Cells | 30% Rec | 50% Rec | 70% Rec | Perm. Death | GPU |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---|
+| `boss_1_v0` (local baseline) | 800 | 506.3 | 0.023798 | 2,580 | 72.34% | 74.65% | 74.51% | `true` | RTX 4050 Laptop |
+| `boss_1_v0` (Colab A100) | **8,000** | **663.5** | **0.009615** | 2,355 | **82.48%** | **83.60%** | **82.63%** | `true` | **NVIDIA A100-SXM4-80GB** |
+
+
 
 
 

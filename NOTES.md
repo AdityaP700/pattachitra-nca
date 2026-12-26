@@ -17,10 +17,9 @@
 
 ### M2 — Crowd-Tough NCA Boss Training (Completed)
 - Built `server/train_boss.py` and `notebooks/inevitable_train.ipynb` reusing `nca.model.GrowingNCA` (16ch, 128 hidden, ~8.3k params, fire_rate 0.5) with progressive damage + **crowd pressure** (small random circles erased mid-rollout) + verified permanent death (`permanent_death_verified = true`).
-- Local RTX 4050 baseline (`boss_1_v0.json`, 64×64, 800 steps, CPU sample pool):
-  - `clean_loss_200 = 0.023798`, `healthy_alive_cells = 2,580`
-  - Recovery after 200 steps: **72.34%** (30% cut), **74.65%** (50% cut), **74.51%** (70% cut).
-  - Run `notebooks/inevitable_train.ipynb` on Colab L4 for full 8,000 steps to push recovery past 90%.
+- Colab **NVIDIA A100-SXM4-80GB** run (`boss_1_v0.json`, 64×64, **8,000 steps**, 663.5 s):
+  - `clean_loss_200 = 0.009615` (2.5× lower than 800-step local baseline `0.023798`), `healthy_alive_cells = 2,355`, `permanent_death_verified = true`.
+  - Recovery after 200 steps: **82.48%** (30% cut), **83.60%** (50% cut), **82.63%** (70% cut).
 
 ### M3 — Live FastAPI + WebSocket Server (Completed)
 - Built `server/world.py`, `server/app.py`, `server/config.yaml`, `server/requirements.txt`, `data/hall_of_kills.json`.
